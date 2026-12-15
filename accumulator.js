@@ -1,7 +1,7 @@
 // Kesimpulan: 
 // Accumulator adalah sebuah variable yang digunakan untuk menyimpan sisa waktu yang belum 
 // diproses dari hasil kalkulasi frame time - fixed time step.
-// Fixed time step adalah interval waktu tetap yang digunakan untuk memperbarui logika game (Delta).
+// Fixed time step adalah interval waktu tetap yang digunakan untuk memperbarui logika game (Delta)
 
 const fixedTimeStep = 1/60;
 let accumulator = 0;
