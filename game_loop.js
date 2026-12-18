@@ -18,11 +18,13 @@
 
 const cnv = document.getElementById('gameCanvas');
 const ctx = cnv.getContext('2d');
-const fixedTimeStep = 0.016666666666666666;
+// const fixedTimeStep = 0.016666666666666666;
+const fixedTimeStep = 0.2
 let accumulator = 0;
 let prevFrame = 0;
 let previousPosition = 0;
 
+const maxPosition = cnv.width - 50; // batas kanan canvas untuk posisi player
 
 let alpha = 0;
 
@@ -40,6 +42,10 @@ const player = {
 function updatePosition(dt) {
     previousPosition = player.position.x;
     player.position.x += 100 * dt; // update posisi player dengan kecepatan 100 unit per detik
+    // batasi posisi player agar tidak keluar dari canvas
+    if (player.position.x > maxPosition) {
+        player.position.x = maxPosition;
+    }
 }
 
 
@@ -50,13 +56,22 @@ function renderPlayer() {
 
     // ini salah karna jadinya renderPosition > currentPosition
     // ini disebut extrapolation, dimana posisi player di render lebih jauh dari posisi sebenarnya
-    // const renderedPosition = currentPosition + (currentPosition - previousPosition) * alpha;
+    const renderedPositionExtrapolation = currentPosition + (currentPosition - previousPosition) * alpha;
 
-    const renderedPosition = previousPosition + (currentPosition - previousPosition) * alpha;
+    const renderedPositionInterpolation = previousPosition + (currentPosition - previousPosition) * alpha;
 
     ctx.clearRect(0, 0, cnv.width, cnv.height);
     ctx.fillStyle = 'blue';
-    ctx.fillRect(renderedPosition, 50, 50, 50);
+    ctx.fillRect(renderedPositionExtrapolation, 50, 50, 50);
+    ctx.fillText('Extrapolation', renderedPositionExtrapolation, 45);
+
+    ctx.fillStyle = 'red';
+    ctx.fillRect(renderedPositionInterpolation, 100, 50, 50);
+    ctx.fillText('Interpolation', renderedPositionInterpolation, 95);
+
+    ctx.fillStyle = 'black';
+    ctx.fillRect(currentPosition, 150, 50, 50);
+    ctx.fillText('Current Position', currentPosition, 145);
 }
 
 
