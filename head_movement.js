@@ -1,7 +1,8 @@
 const cnv = document.getElementById('gameCanvas');
 const ctx = cnv.getContext('2d');
 
-const fixedTimeStep = 0.2
+// const fixedTimeStep = 0.2
+const fixedTimeStep = 1/60;
 let accumulator = 0;
 let prevFrame = 0;
 // let previousPosition = 0;
@@ -11,12 +12,27 @@ let previousPosition = {
     y: 0
 }
 
-const maxPosition = cnv.width - 50; // batas kanan canvas untuk posisi player]
+let currentPosition = {
+    x: 0,
+    y: 0
+}
+
+const maxPosition = cnv.width; // batas kanan canvas untuk posisi player]
 const leftMaxPosition = 0; // batas kiri
+const maxYPosition = cnv.height;
+const botMaxPosition = 0;
+
 let alpha = 0;
+
+let bx = {
+    w: 50,
+    h: 50
+}
 
 // define key event
 let keyEvent = null;
+
+let hasWrapped = false;
 
 // direction
 let direction = {
@@ -50,12 +66,46 @@ function updatePosition(dt, val, drt) {
     }
 
     // batasi posisi player agar tidak keluar dari canvas
+    // if (player.position.x > maxPosition) {
+    //     // player.position.x = maxPosition;
+    //     player.position.x = leftMaxPosition;
+    // }
+
     if (player.position.x > maxPosition) {
-        player.position.x = maxPosition;
+
+        const overflow = player.position.x - maxPosition
+
+        player.position.x = -bx.w + overflow;
+        previousPosition.x = player.position.x;
+
+        hasWrapped = true;
+    }
+    
+    if (player.position.x < -bx.w) {
+        const overflow = -bx.w - player.position.x;
+
+        player.position.x = maxPosition + overflow;
+        previousPosition.x = player.position.x;
+
+        hasWrapped = true;
     }
 
-    if (player.position.x < leftMaxPosition) {
-        player.position.x = leftMaxPosition;
+    if(player.position.y > maxYPosition) {
+        const overflow = player.position.y - maxYPosition
+
+        player.position.y = -bx.h + overflow
+        previousPosition.y = player.position.y;
+        
+        hasWrapped = true
+    }
+
+    if(player.position.y < -bx.h) {
+        const overflow = -bx.h - player.position.y;
+
+        player.position.y = maxYPosition + overflow;
+        previousPosition.y = player.position.y;
+        
+        hasWrapped = true
     }
 }
 
@@ -63,19 +113,20 @@ function updatePosition(dt, val, drt) {
 // fungsi render
 // untuk menampilkan posisi player
 function renderPlayer() {
-    const currentPosition = {
+    currentPosition = {
         x: player.position.x,
         y: player.position.y
     }
-
     // const renderedPosition = previousPosition + (currentPosition - previousPosition) * alpha;
 
-    const renderX = previousPosition.x + (currentPosition.x - previousPosition.x) * alpha;
-    const renderY = previousPosition.y + (currentPosition.y - previousPosition.y) * alpha;
+    let renderX = hasWrapped ? currentPosition.x : previousPosition.x + (currentPosition.x - previousPosition.x) * alpha;
+    let renderY = hasWrapped ? currentPosition.y : previousPosition.y + (currentPosition.y - previousPosition.y) * alpha;
 
     ctx.clearRect(0, 0, cnv.width, cnv.height);
     ctx.fillStyle = 'red';
-    ctx.fillRect(renderX, renderY, 50, 50);
+    ctx.fillRect(renderX, renderY, bx.w, bx.h);
+
+    hasWrapped=false;
 }
 
 
@@ -101,7 +152,6 @@ function gameLoop(timestamp) {
         calculateSnakeHead(fixedTimeStep, keyEvent);
         accumulator -= fixedTimeStep;
     }
-
     // hitung alpha untuk interpolasi posisi player
     alpha = accumulator / fixedTimeStep;
 
@@ -143,7 +193,12 @@ function calculateSnakeHead(dt, direction) {
 
 // deteksi button
 window.addEventListener('keydown', e => {
-    return keyEvent = direction[e.key]
+    const key = direction[e.key]
+    if (!key) {
+        return keyEvent
+    }
+
+    return keyEvent = key;
 })
 
 
