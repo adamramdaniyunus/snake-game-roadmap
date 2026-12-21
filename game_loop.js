@@ -19,7 +19,7 @@
 const cnv = document.getElementById('gameCanvas');
 const ctx = cnv.getContext('2d');
 // const fixedTimeStep = 0.016666666666666666;
-const fixedTimeStep = 0.2
+const fixedTimeStep = 1/30 // 30 fps
 let accumulator = 0;
 let prevFrame = 0;
 let previousPosition = 0;
