@@ -46,6 +46,14 @@ let bx = {
 
 // define key event
 let keyEvent = null;
+let lastMovedDirection = null
+
+const opposite = {
+    left: "right",
+    right: "left",
+    up: "down",
+    down: "up"
+}
 
 let hasWrapped = false;
 
@@ -225,7 +233,7 @@ function gameLoop(timestamp) {
         tail.y = playerTail.position.y
         
         calculateSnakeHead(fixedTimeStep, keyEvent);
-
+        lastMovedDirection = keyEvent;
         accumulator -= fixedTimeStep;
     }
     // hitung alpha untuk interpolasi posisi playerHead
@@ -253,12 +261,12 @@ function calculateSnakeHead(dt, direction) {
 
 // deteksi button
 window.addEventListener('keydown', e => {
-    const key = direction[e.key]
-    if (!key) {
-        return keyEvent
-    }
+    const key = direction[e.key];
 
-    return keyEvent = key;
+    if (!key) return;
+    if (key === opposite[lastMovedDirection]) return;
+
+    keyEvent = key;
 })
 
 
