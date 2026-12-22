@@ -117,13 +117,7 @@ function updatePosition(dt, val, drt) {
     playerTail.position.y = previousBodyPosition.y
 
     if (playerHead.position.x > maxPosition) {
-        const overflow = playerHead.position.x - maxPosition;
-
-        playerHead.position.x = -bx.w + overflow;
-
-        previousPositionArr[0].x = playerHead.position.x;
-        previousPositionArr[0].y = playerHead.position.y;
-
+        playerHead.position.x = -bx.w;
         hasWrapped = true;
     }
     
@@ -136,9 +130,7 @@ function updatePosition(dt, val, drt) {
     }
 
     if(playerHead.position.y > maxYPosition) {
-        const overflow = playerHead.position.y - maxYPosition
-
-        playerHead.position.y = -bx.h + overflow
+        playerHead.position.y = -bx.h
         
         hasWrapped = true
     }
@@ -150,6 +142,8 @@ function updatePosition(dt, val, drt) {
         
         hasWrapped = true
     }
+
+
     
     if (hasWrapped) {
         previousPositionArr[0].x = playerHead.position.x;
@@ -229,7 +223,6 @@ function gameLoop(timestamp) {
 
         tail.x = playerTail.position.x;
         tail.y = playerTail.position.y
-
         
         calculateSnakeHead(fixedTimeStep, keyEvent);
 
