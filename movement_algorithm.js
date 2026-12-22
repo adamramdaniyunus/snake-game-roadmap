@@ -1,7 +1,7 @@
 const cnv = document.getElementById('gameCanvas');
 const ctx = cnv.getContext('2d');
 
-const fixedTimeStep = 1/60;
+const fixedTimeStep = 0.5;
 let accumulator = 0;
 let prevFrame = 0;
 
@@ -13,6 +13,15 @@ let previousPosition = {
     tailX: 0,
     tailY: 0
 }
+
+let previousPositionArr = [
+    { x: 0, y: 0 }, // Posisi sebelumnya kepala
+    { x: 0, y: 0 }, // Posisi sebelumnya tubuh
+    { x: 0, y: 0 }  // Posisi sebelumnya ekor
+]
+
+const previousBodyPosition = previousPositionArr[previousPositionArr.length - 2]
+const tail = previousPositionArr[previousPositionArr.length - 1];
 
 let currentPosition = {
     x: 0,
@@ -48,7 +57,7 @@ let direction = {
     "ArrowDown": "down"
 }
 
-const DELTA = 100;
+const DELTA = 50;
 
 // variable playerHead
 const playerHead = {
@@ -74,6 +83,22 @@ const playerTail = {
 }
 
 
+// state awal
+previousPositionArr[0].x = playerHead.position.x;
+previousPositionArr[0].y = playerHead.position.y;
+
+previousPositionArr[1].x = playerBody.position.x;
+previousPositionArr[1].y = playerBody.position.y;
+
+tail.x = playerTail.position.x;
+tail.y = playerTail.position.y
+
+
+// fungsi untuk menghitung apakah posisi sekrang lebih besar dari DELTA atau tidak
+// ketika hasil perhitungan curr - prev > 50, itu mengambil nilai currentnya? jika tidak berarti mengmbil tengah2
+function lerpAxis(prev, curr) {
+    return Math.abs(curr - prev) > DELTA ? curr : prev + (curr - prev) * alpha;
+}
 
 // fungsi update
 // untuk update posisi playerHead
@@ -81,22 +106,23 @@ const playerTail = {
 function updatePosition(dt, val, drt) {
     // bergerak vertical atau horizontal
     if (drt === 'x') {
-        playerHead.position.x += val * dt;
-        playerBody.position.x += val * dt;
-        playerTail.position.x += val * dt
+        playerHead.position.x += val
     } else {
-        playerHead.position.y += val * dt;
-        playerBody.position.y += val * dt;
-        playerTail.position.y += val * dt;
+        playerHead.position.y += val
     }
 
+    playerBody.position.y = previousPositionArr[0].y
+    playerBody.position.x = previousPositionArr[0].x
+    playerTail.position.x = previousBodyPosition.x
+    playerTail.position.y = previousBodyPosition.y
 
     if (playerHead.position.x > maxPosition) {
-
-        const overflow = playerHead.position.x - maxPosition
+        const overflow = playerHead.position.x - maxPosition;
 
         playerHead.position.x = -bx.w + overflow;
-        previousPosition.x = playerHead.position.x;
+
+        previousPositionArr[0].x = playerHead.position.x;
+        previousPositionArr[0].y = playerHead.position.y;
 
         hasWrapped = true;
     }
@@ -105,7 +131,6 @@ function updatePosition(dt, val, drt) {
         const overflow = -bx.w - playerHead.position.x;
 
         playerHead.position.x = maxPosition + overflow;
-        previousPosition.x = playerHead.position.x;
 
         hasWrapped = true;
     }
@@ -114,7 +139,6 @@ function updatePosition(dt, val, drt) {
         const overflow = playerHead.position.y - maxYPosition
 
         playerHead.position.y = -bx.h + overflow
-        previousPosition.y = playerHead.position.y;
         
         hasWrapped = true
     }
@@ -123,9 +147,13 @@ function updatePosition(dt, val, drt) {
         const overflow = -bx.h - playerHead.position.y;
 
         playerHead.position.y = maxYPosition + overflow;
-        previousPosition.y = playerHead.position.y;
         
         hasWrapped = true
+    }
+    
+    if (hasWrapped) {
+        previousPositionArr[0].x = playerHead.position.x;
+        previousPositionArr[0].y = playerHead.position.y;
     }
 }
 
@@ -143,14 +171,14 @@ function renderPlayer() {
     }
     // const renderedPosition = previousPosition + (currentPosition - previousPosition) * alpha;
 
-    let renderX = hasWrapped ? currentPosition.x : previousPosition.x + (currentPosition.x - previousPosition.x) * alpha;
-    let renderY = hasWrapped ? currentPosition.y : previousPosition.y + (currentPosition.y - previousPosition.y) * alpha;
+    const renderX = lerpAxis(previousPositionArr[0].x, currentPosition.x);
+    const renderY = lerpAxis(previousPositionArr[0].y, currentPosition.y);
 
-    let renderBodyX = hasWrapped ? currentPosition.bodyX : previousPosition.bodyX + (currentPosition.bodyX - previousPosition.bodyX) * alpha;
-    let renderBodyY = hasWrapped ? currentPosition.bodyY : previousPosition.bodyY + (currentPosition.bodyY - previousPosition.bodyY) * alpha;
+    const renderBodyX = lerpAxis(previousPositionArr[1].x, currentPosition.bodyX);
+    const renderBodyY = lerpAxis(previousPositionArr[1].y, currentPosition.bodyY);
 
-    let renderTailX = hasWrapped ? currentPosition.tailX : previousPosition.tailX + (currentPosition.tailX - previousPosition.tailX) * alpha;
-    let renderTailY = hasWrapped ? currentPosition.tailY : previousPosition.tailY + (currentPosition.tailY - previousPosition.tailY) * alpha;
+    const renderTailX = lerpAxis(tail.x, currentPosition.tailX);
+    const renderTailY = lerpAxis(tail.y, currentPosition.tailY);
 
     ctx.clearRect(0, 0, cnv.width, cnv.height);
     ctx.fillStyle = 'red';
@@ -179,32 +207,32 @@ function gameLoop(timestamp) {
     // simpan sisa waktu yang belum diproses ke accumulator
     // accumulator += frameTime;
 
-    if (keyEvent) accumulator += frameTime;
-
-    // state awal
-    previousPosition.x = playerHead.position.x;
-    previousPosition.y = playerHead.position.y;
-
-    previousPosition.bodyX = playerBody.position.x;
-    previousPosition.bodyY = playerBody.position.y;
-
-    previousPosition.tailX = playerTail.position.x;
-    previousPosition.tailY = playerTail.position.y
-    
+    if (keyEvent) accumulator += frameTime;    
 
     // proses update posisi playerHead dengan fixed time step
     while (accumulator >= fixedTimeStep && keyEvent) {
 
-        previousPosition.x = playerHead.position.x;
-        previousPosition.y = playerHead.position.y;
+        // previousPosition.x = playerHead.position.x;
+        // previousPosition.y = playerHead.position.y;
 
-        previousPosition.bodyX = playerBody.position.x;
-        previousPosition.bodyY = playerBody.position.y;
+        // previousPosition.bodyX = playerBody.position.x;
+        // previousPosition.bodyY = playerBody.position.y;
 
-        previousPosition.tailX = playerTail.position.x;
-        previousPosition.tailY = playerTail.position.y;
+        // previousPosition.tailX = playerTail.position.x;
+        // previousPosition.tailY = playerTail.position.y;
+
+        previousPositionArr[0].x = playerHead.position.x
+        previousPositionArr[0].y = playerHead.position.y
+
+        previousPositionArr[1].x = playerBody.position.x;
+        previousPositionArr[1].y = playerBody.position.y;
+
+        tail.x = playerTail.position.x;
+        tail.y = playerTail.position.y
+
         
         calculateSnakeHead(fixedTimeStep, keyEvent);
+
         accumulator -= fixedTimeStep;
     }
     // hitung alpha untuk interpolasi posisi playerHead
