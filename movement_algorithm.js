@@ -102,11 +102,11 @@ tail.x = playerTail.position.x;
 tail.y = playerTail.position.y
 
 
-// // fungsi untuk menghitung apakah posisi sekrang lebih besar dari DELTA atau tidak
-// // ketika hasil perhitungan curr - prev > 50, itu mengambil nilai currentnya? jika tidak berarti mengmbil tengah2
-// function lerpAxis(prev, curr) {
-//     return Math.abs(curr - prev) > DELTA ? curr : prev + (curr - prev) * alpha;
-// }
+// fungsi untuk menghitung apakah posisi sekrang lebih besar dari DELTA atau tidak
+// ketika hasil perhitungan curr - prev > 50, itu mengambil nilai currentnya? jika tidak berarti mengmbil tengah2
+function lerpAxis(prev, curr) {
+    return Math.abs(curr - prev) > DELTA ? curr : prev + (curr - prev) * alpha;
+}
 
 // fungsi update
 // untuk update posisi playerHead
@@ -173,14 +173,14 @@ function renderPlayer() {
     }
     // const renderedPosition = previousPosition + (currentPosition - previousPosition) * alpha;
 
-    const renderX = hasWrapped ? currentPosition.x : previousPosition.x + (currentPosition.x - previousPosition.x) * alpha;
-    const renderY = hasWrapped ? currentPosition.y : previousPosition.y + (currentPosition.y - previousPosition.y) * alpha;
+    const renderX = lerpAxis(previousPositionArr[0].x, currentPosition.x);
+    const renderY = lerpAxis(previousPositionArr[0].y, currentPosition.y);
 
-    const renderBodyX = hasWrapped ? currentPosition.bodyX : previousPosition.bodyX + (currentPosition.bodyX - previousPosition.bodyX) * alpha;
-    const renderBodyY = hasWrapped ? currentPosition.bodyY : previousPosition.bodyY + (currentPosition.bodyY - previousPosition.bodyY) * alpha;
+    const renderBodyX = lerpAxis(previousPositionArr[1].x, currentPosition.bodyX);
+    const renderBodyY = lerpAxis(previousPositionArr[1].y, currentPosition.bodyY);
 
-    const renderTailX = hasWrapped ? currentPosition.tailX : previousPosition.tailX + (currentPosition.tailX - previousPosition.tailX) * alpha;
-    const renderTailY = hasWrapped ? currentPosition.tailY : previousPosition.tailY + (currentPosition.tailY - previousPosition.tailY) * alpha;
+    const renderTailX = lerpAxis(tail.x, currentPosition.tailX);
+    const renderTailY = lerpAxis(tail.y, currentPosition.tailY);
 
     ctx.clearRect(0, 0, cnv.width, cnv.height);
     ctx.fillStyle = 'red';
