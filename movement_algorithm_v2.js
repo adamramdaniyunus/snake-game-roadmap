@@ -40,19 +40,60 @@ const DELTA = 50;
 
 // snake
 let snake = [
-    {x: 100, y: 20},
-    {x: 50, y: 20},
-    {x: 0, y: 20},
-    {x: -50, y: 20},
-    {x: -100, y: 20},
+    {x: 100, y: 0},
+    {x: 50, y: 0},
+    {x: 0, y: 0},
+    {x: -50, y: 0},
+    {x: -100, y: 0},
 ]
 
-const prevSnake = snake.map(seg => ({ x: seg.x, y: seg.y }));
+let foods = []
+
+
+
+let prevSnake = snake.map(seg => ({ ...seg }));
 
 // fungsi untuk menghitung apakah posisi sekrang lebih besar dari DELTA atau tidak
 // ketika hasil perhitungan curr - prev > 50, itu mengambil nilai currentnya? jika tidak berarti mengmbil tengah2
 function lerpAxis(prev, curr) {
     return Math.abs(curr - prev) > DELTA ? curr : prev + (curr - prev) * alpha;
+}
+
+function spawnFoods() {
+    const cols = cnv.width / bx.w;
+    const rows = cnv.height / bx.h;
+
+    let x, y;
+    do {
+        x = Math.floor(Math.random() * cols) * bx.w;
+        y = Math.floor(Math.random() * rows) * bx.h;
+    } while (snake.some(seg => seg.x === x && seg.y === y));
+
+    foods.push({ x, y });
+
+    // const renderX = Math.floor(Math.random() * cols) * bx.w
+    // const renderY = Math.floor(Math.random() * rows) * bx.h
+
+    // const isOcupied = snake.some((seg, i) => {
+    //     return seg.x === renderX && seg.y === renderY
+    // });
+
+    // if (isOcupied) {
+    //     return;
+    // }
+    
+    // foods.push({
+    //     x: renderX,
+    //     y: renderY
+    // });
+}
+
+// cek apakah ular makan
+function isEatFood() {
+    const isEat = foods.some(food =>
+        food.x === snake[0].x && food.y === snake[0].y
+    );
+    return isEat
 }
 
 // fungsi update
@@ -71,8 +112,15 @@ function updatePosition(val, drt) {
     // masukkan akumulasi nilai koordinat ke array pertama
     snake.unshift(newHead)
 
-    // hapus index terakhir
-    snake.pop();
+    // hapus index terakhir jika ular makan
+    const isEat = foods.some(food => food.x === newHead.x && food.y === newHead.y);
+
+    if (isEat) {
+        foods = foods.filter(food => food.x !== newHead.x || food.y !== newHead.y);
+        spawnFoods();
+    } else {
+        snake.pop();
+    }
 
     // perbarui snakeHead dengan nilai baru setelah unshift
     snakeHead = snake[0]
@@ -111,12 +159,21 @@ function renderPlayer() {
     ctx.clearRect(0, 0, cnv.width, cnv.height);
 
     snake.forEach((seg, i) => {
-        const renderX = lerpAxis(prevSnake[i].x, seg.x);
-        const renderY = lerpAxis(prevSnake[i].y, seg.y);
+        // fallback ketika prev null / undefined karna unshift
+        const prev = prevSnake[i] ?? seg;
+        const renderX = lerpAxis(prev.x, seg.x);
+        const renderY = lerpAxis(prev.y, seg.y);
 
         ctx.fillStyle = i === 0 ? 'red' : i === snake.length - 1 ? 'green' : 'yellow';
         ctx.fillRect(renderX, renderY, bx.w, bx.h);
     });
+}
+
+function renderFood() {
+    ctx.fillStyle = 'red';
+    foods.forEach((food) => {
+        ctx.fillRect(food.x, food.y, bx.w, bx.h);
+    })
 }
 
 
@@ -134,9 +191,8 @@ function gameLoop(timestamp) {
 
     // proses update posisi playerHead dengan fixed time step
     while (accumulator >= fixedTimeStep && keyEvent) {
-        prevSnake.forEach((_, i) => {         
-            return prevSnake[i] = snake[i];
-        })
+        prevSnake = snake.map(seg => ({ ...seg }));
+
         
         calculateSnakeHead(keyEvent);
         lastMovedDirection = keyEvent;
@@ -146,6 +202,7 @@ function gameLoop(timestamp) {
     alpha = accumulator / fixedTimeStep;
 
     renderPlayer();
+    renderFood();
     requestAnimationFrame(gameLoop);
 }
 
@@ -175,5 +232,9 @@ window.addEventListener('keydown', e => {
     keyEvent = key;
 })
 
+
+while (foods.length < 5) {
+    spawnFoods();
+}
 
 requestAnimationFrame(gameLoop);
